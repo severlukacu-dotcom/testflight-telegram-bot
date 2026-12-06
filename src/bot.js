@@ -1,6 +1,25 @@
 import fs from "node:fs";
 import path from "node:path";
+import http from "node:http";
 import { checkOne, normalizeCode } from "./checker.js";
+
+const PORT = Number(process.env.PORT || 3000);
+const HOST = "0.0.0.0";
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method === "GET" && (url.pathname === "/health" || url.pathname === "/healthz")) {
+    res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+    return res.end(JSON.stringify({ status: "ok", service: "testflight-telegram-bot", bot: Boolean(process.env.BOT_TOKEN) }));
+  }
+  if (req.method === "GET" && url.pathname === "/") {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    return res.end(`<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TestFlight Bot</title><body style="font:16px system-ui;max-width:680px;margin:12vh auto;padding:24px;color:#172033"><h1>TestFlight Telegram Bot</h1><p>Bot đang chạy. Mở Telegram để sử dụng các lệnh.</p><p><a href="/health">Kiểm tra trạng thái dịch vụ</a></p></body></html>`);
+  }
+  res.writeHead(404, { "content-type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify({ error: "Not found" }));
+});
+server.listen(PORT, HOST, () => console.log(`HTTP server listening on ${HOST}:${PORT}`));
 
 const TOKEN = process.env.BOT_TOKEN;
 if (!TOKEN) {
